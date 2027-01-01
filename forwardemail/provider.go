@@ -108,6 +108,7 @@ func (p *forwardemailProvider) Resources(_ context.Context) []func() resource.Re
 	return []func() resource.Resource{
 		NewDomainResource,
 		NewAliasResource,
+		NewSieveScriptResource,
 	}
 }
 
