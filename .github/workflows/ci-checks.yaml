@@ -1,0 +1,107 @@
+# Reusable CI checks workflow.
+#
+# Defines the standard set of checks (build, unit tests, lint, docs,
+# security scans) shared by the test and release workflows. Callers
+# invoke this via `uses: ./.github/workflows/ci-checks.yaml` and can
+# toggle the mise tool cache via the `cache` input.
+#
+# Dependency graph: build runs first, then all other jobs in parallel.
+on:
+  workflow_call:
+    inputs:
+      cache:
+        description: "Enable mise tool cache. Disabled for release workflows."
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          cache: ${{ inputs.cache }}
+      - run: mise run ci:build
+
+  test-unit:
+    name: Unit Tests
+    needs: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          cache: ${{ inputs.cache }}
+      - run: mise run ci:test-unit
+
+  lint:
+    name: Lint
+    needs: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          cache: ${{ inputs.cache }}
+      - run: mise run ci:lint
+
+  docs:
+    name: Docs Test
+    needs: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          cache: ${{ inputs.cache }}
+      - name: Check if docs are up-to-date
+        run: |
+          mise run --force ci:docs
+          git diff -- docs/ examples/
+          BADDOCS=$(git status --porcelain -- docs/ examples/)
+          test -z "$BADDOCS" || (echo "documentation needs regenerating using 'mise run ci:docs': $BADDOCS"; exit 1)
+
+  govulncheck:
+    name: Govulncheck
+    needs: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          cache: ${{ inputs.cache }}
+      - run: mise run ci:govulncheck
+
+  grype:
+    name: Grype
+    needs: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          cache: ${{ inputs.cache }}
+      - run: mise run ci:grype

@@ -1,11 +1,12 @@
 # Terraform Provider release workflow.
 #
-# Triggered by pushing a v-prefixed tag. Live acceptance tests run first
-# and gate the release: they hit the real Forward Email API and need the
-# FORWARDEMAIL_API_KEY secret and an upgraded plan. goreleaser then creates
-# the GitHub release itself, including the platform archives, SHA256SUMS,
-# the GPG signature, and the registry manifest, so no release has to be
-# created manually on GitHub first.
+# Triggered by pushing a v-prefixed tag. The shared CI checks (build, unit
+# tests, lint, docs, security scans) from ci-checks.yaml run first and gate
+# the release. Live acceptance tests run only after all checks pass: they
+# hit the real Forward Email API and need the FORWARDEMAIL_API_KEY secret
+# and an upgraded plan. goreleaser then creates the GitHub release itself,
+# including the platform archives, SHA256SUMS, the GPG signature, and the
+# registry manifest, so no release has to be created manually on GitHub first.
 name: Terraform Provider Release
 
 on:
@@ -13,17 +14,27 @@ on:
     tags:
       - "v*"
 
-# Permissions are set per job: only goreleaser needs contents: write.
+permissions:
+  contents: read
+
 jobs:
+  checks:
+    name: CI Checks
+    uses: ./.github/workflows/ci-checks.yaml  # zizmor: ignore[self-repository]
+    with:
+      # Release artifacts must not come from a cache a pull request could
+      # have poisoned.
+      cache: false
+
   # Run acceptance tests in a matrix with Terraform CLI versions before
-  # publishing. terraform-plugin-testing downloads the pinned Terraform
+  # publishing. These hit the live paid API, so they only run after all CI
+  # checks pass. terraform-plugin-testing downloads the pinned Terraform
   # CLI itself (TF_ACC_TERRAFORM_VERSION), so no separate Terraform setup
   # is needed.
   acceptance-tests:
     name: Terraform Provider Acceptance Tests
+    needs: checks
     runs-on: ubuntu-26.04
-    permissions:
-      contents: read
     concurrency:
       group: test-${{ github.run_id }}
       cancel-in-progress: false
@@ -43,9 +54,6 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
         with:
-          # This workflow publishes artifacts, so the toolchain must not
-          # come from a cache a pull request could have poisoned (same
-          # rationale as the goreleaser job below).
           cache: false
       - name: Run Acceptance Tests
         env:
