@@ -33,6 +33,15 @@ var (
 	ErrEmptyEmail = errors.New("forwardemail: email cannot be empty")
 	// ErrEmptyGroup is returned when a group parameter is empty.
 	ErrEmptyGroup = errors.New("forwardemail: group cannot be empty")
+	// ErrEmptyScript is returned when a sieve script parameter is empty.
+	ErrEmptyScript = errors.New("forwardemail: script cannot be empty")
+	// ErrEmptyScriptName is returned when a sieve script name is empty.
+	ErrEmptyScriptName = errors.New("forwardemail: script name cannot be empty")
+	// ErrEmptyScriptContent is returned when sieve script content is empty.
+	ErrEmptyScriptContent = errors.New("forwardemail: script content cannot be empty")
+	// ErrSieveScriptNameImmutable is returned when an update tries to rename
+	// a sieve script, which the API does not support.
+	ErrSieveScriptNameImmutable = errors.New("forwardemail: sieve script name is immutable")
 
 	// ErrMissingEncryptionInput is returned when required input for encryption is missing.
 	ErrMissingEncryptionInput = errors.New("forwardemail: missing required input for encryption")
