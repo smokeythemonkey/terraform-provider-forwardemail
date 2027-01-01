@@ -29,6 +29,15 @@ hooks {
             ["unit-tests"] {
                 check = "mise run ci:test-unit"
             }
+            // Security scans: grype blocks on high/critical CVEs in
+            // dependencies; govulncheck blocks on vulnerabilities that
+            // our code actually reaches (Go vuln DB, no severity filter).
+            ["grype"] {
+                check = "mise run ci:grype"
+            }
+            ["govulncheck"] {
+                check = "mise run ci:govulncheck"
+            }
         }
     }
 }

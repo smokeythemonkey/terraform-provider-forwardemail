@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Scan dependencies for CVEs (fails on high/critical severity)"
+#MISE sources=["go.mod", "go.sum"]
+set -euo pipefail
+
+# Exclude dist/ — it contains stale release binaries with old deps baked in.
+grype dir:. --exclude './dist/**' --fail-on high --quiet

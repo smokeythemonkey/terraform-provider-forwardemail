@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Scan Go dependencies for known vulnerabilities"
+#MISE sources=["go.mod", "go.sum"]
+set -euo pipefail
+
+govulncheck ./...

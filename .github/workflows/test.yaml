@@ -22,6 +22,8 @@ on:
       - ".goreleaser.yaml"
       - ".github/workflows/test.yaml"
       - ".github/workflows/release.yaml"
+      - ".mise-tasks/ci/govulncheck"
+      - ".mise-tasks/ci/grype"
       - "README.md"
       - ".go-version"
   push:
@@ -69,3 +71,25 @@ jobs:
           git diff -- docs/ examples/
           BADDOCS=$(git status --porcelain -- docs/ examples/)
           test -z "$BADDOCS" || (echo "documentation needs regenerating using 'mise run ci:docs': $BADDOCS"; exit 1)
+
+  govulncheck:
+    name: Govulncheck
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+      - run: mise run ci:govulncheck
+
+  grype:
+    name: Grype
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+      - run: mise run ci:grype
