@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Run unit tests only (no TF_ACC: acceptance tests self-skip, no live API calls)"
+set -euo pipefail
+
+# Acceptance tests gate on TF_ACC and skip without it, so this never
+# touches the live Forward Email API. -count=1 defeats the test cache so
+# a hook never reports stale green.
+go test ./... -count=1

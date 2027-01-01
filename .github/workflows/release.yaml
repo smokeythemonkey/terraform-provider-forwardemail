@@ -1,9 +1,11 @@
 # Terraform Provider release workflow.
 #
-# Triggered by pushing a v-prefixed tag. goreleaser creates the GitHub
-# release itself, including the platform archives, SHA256SUMS, the GPG
-# signature, and the registry manifest, so no release has to be created
-# manually on GitHub first.
+# Triggered by pushing a v-prefixed tag. Live acceptance tests run first
+# and gate the release: they hit the real Forward Email API and need the
+# FORWARDEMAIL_API_KEY secret and an upgraded plan. goreleaser then creates
+# the GitHub release itself, including the platform archives, SHA256SUMS,
+# the GPG signature, and the registry manifest, so no release has to be
+# created manually on GitHub first.
 name: Terraform Provider Release
 
 on:
@@ -11,12 +13,53 @@ on:
     tags:
       - "v*"
 
-permissions:
-  contents: write
-
+# Permissions are set per job: only goreleaser needs contents: write.
 jobs:
-  goreleaser:
+  # Run acceptance tests in a matrix with Terraform CLI versions before
+  # publishing. terraform-plugin-testing downloads the pinned Terraform
+  # CLI itself (TF_ACC_TERRAFORM_VERSION), so no separate Terraform setup
+  # is needed.
+  acceptance-tests:
+    name: Terraform Provider Acceptance Tests
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    concurrency:
+      group: test-${{ github.run_id }}
+      cancel-in-progress: false
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        terraform:
+          - '1.5.6'
+          - '1.6.0'
+          - '1.7.5'
+          - '1.8.2'
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          # This workflow publishes artifacts, so the toolchain must not
+          # come from a cache a pull request could have poisoned (same
+          # rationale as the goreleaser job below).
+          cache: false
+      - name: Run Acceptance Tests
+        env:
+          TF_ACC: "1"
+          TF_ACC_TERRAFORM_VERSION: ${{ matrix.terraform }}
+          FORWARDEMAIL_API_KEY: ${{ secrets.FORWARDEMAIL_API_KEY }}
+        run: mise run ci:test
+        timeout-minutes: 15
+
+  goreleaser:
+    needs: acceptance-tests
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:

@@ -1,9 +1,13 @@
 # Terraform Provider testing workflow.
 name: Tests
 
-# This GitHub action runs your tests for each pull request and push.
-# The whole toolchain (Go, Terraform, linters, docs generator) comes from
-# mise.toml, so CI runs the exact same commands as local development.
+# Build, lint, and docs checks for each pull request and push. The whole
+# toolchain (Go, linters, docs generator) comes from mise.toml, so CI runs
+# the exact same commands as local development.
+#
+# Live acceptance tests (which need the FORWARDEMAIL_API_KEY secret and an
+# upgraded plan) deliberately do NOT run here: they run only in the release
+# workflow when publishing a new version, or manually via `mise run ci:test`.
 on:
   pull_request:
     paths:
@@ -65,36 +69,3 @@ jobs:
           git diff -- docs/ examples/
           BADDOCS=$(git status --porcelain -- docs/ examples/)
           test -z "$BADDOCS" || (echo "documentation needs regenerating using 'mise run ci:docs': $BADDOCS"; exit 1)
-
-  # Run acceptance tests in a matrix with Terraform CLI versions.
-  # terraform-plugin-testing downloads the pinned Terraform CLI itself
-  # (TF_ACC_TERRAFORM_VERSION), so no separate Terraform setup is needed.
-  test:
-    name: Terraform Provider Acceptance Tests
-    needs: build
-    runs-on: ubuntu-26.04
-    concurrency:
-      group: test-${{ github.run_id }}
-      cancel-in-progress: false
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        terraform:
-          - '1.5.6'
-          - '1.6.0'
-          - '1.7.5'
-          - '1.8.2'
-    steps:
-      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-        with:
-          persist-credentials: false
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-      - name: Run Acceptance Tests
-        env:
-          TF_ACC: "1"
-          TF_ACC_TERRAFORM_VERSION: ${{ matrix.terraform }}
-          FORWARDEMAIL_API_KEY: ${{ secrets.FORWARDEMAIL_API_KEY }}
-        run: mise run ci:test
-        timeout-minutes: 15

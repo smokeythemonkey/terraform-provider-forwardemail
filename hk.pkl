@@ -23,8 +23,11 @@ hooks {
     }
     ["pre-push"] {
         steps {
-            ["acceptance-tests"] {
-                check = "mise run ci:test"
+            // Unit tests only: acceptance tests hit the live Forward
+            // Email API and run at release time (release workflow) or
+            // manually via `mise run ci:test`, never from a git hook.
+            ["unit-tests"] {
+                check = "mise run ci:test-unit"
             }
         }
     }

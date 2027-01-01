@@ -8,6 +8,15 @@
 
 ## Running the tests
 
+Unit tests need no credentials and never touch the live API:
+
+```sh
+mise run ci:test-unit
+```
+
+The pre-push hook runs exactly this, so pushing never hits the live
+Forward Email account.
+
 Acceptance tests hit the real Forward Email API and need an API key
 (`FORWARDEMAIL_API_KEY`). Either export it in your shell:
 
@@ -30,9 +39,10 @@ FORWARDEMAIL_API_KEY = { provider = "bws", value = "<secret key name>" }
 Any [fnox provider](https://fnox.jdx.dev/providers/overview) works (age, 1Password,
 OS keychain, ...). Without a key the tests skip.
 
-`mise run ci:test` runs the acceptance suite and then the resource sweepers; the
-pre-push hook runs the same command. Pull requests additionally run the suite in
-CI against several Terraform versions.
+`mise run ci:test` runs the acceptance suite and then the resource sweepers
+(**warning: the sweepers destroy resources**), so run it deliberately, not from
+a hook. Acceptance tests also run in CI, but only in the release workflow when
+publishing a new version — never on pull requests or pushes to `main`.
 
 Please defer to the [GitHub Contributing document](https://github.com/github/.github/blob/master/CONTRIBUTING.md)
 for everything else.
