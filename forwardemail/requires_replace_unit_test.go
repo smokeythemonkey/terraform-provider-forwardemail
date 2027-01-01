@@ -49,6 +49,7 @@ func TestIdentityAttributesRequireReplace(t *testing.T) {
 	}{
 		{"domain", func() resource.Resource { return &domainResource{} }, []string{"name"}},
 		{"alias", func() resource.Resource { return &aliasResource{} }, []string{"domain", "name"}},
+		{"sieve_script", func() resource.Resource { return &sieveScriptResource{} }, []string{"domain_name", "alias_name", "name"}},
 	}
 
 	for _, tt := range tests {
